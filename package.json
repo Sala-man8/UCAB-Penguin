@@ -17,7 +17,12 @@
     "build": "npm run build --workspace=@ucab-penguin/shared && npm run build --workspace=@ucab-penguin/server && npm run build --workspace=@ucab-penguin/client",
     "test": "npm run build --workspace=@ucab-penguin/shared && vitest run",
     "lint": "eslint . --max-warnings 0",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:validate": "prisma validate --schema=server/prisma/schema.prisma",
+    "db:generate": "prisma generate --schema=server/prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema=server/prisma/schema.prisma",
+    "db:deploy": "prisma migrate deploy --schema=server/prisma/schema.prisma",
+    "db:seed": "tsx server/prisma/seed.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

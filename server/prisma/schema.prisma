@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ItemCategory {
+  outfit
+  accessory
+  collectible
+
+  @@map("item_category")
+}
+
+enum MinigameType {
+  solar_panels
+  trash_collection
+
+  @@map("minigame_type")
+}
+
+model User {
+  id             String          @id @default(uuid())
+  username       String          @unique
+  passwordHash   String          @map("password_hash")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  avatar         Avatar?
+  wallet         Wallet?
+  inventoryItems InventoryItem[]
+  minigameScores MinigameScore[]
+  auditLogs      AuditLog[]
+
+  @@map("users")
+}
+
+model Avatar {
+  id          String   @id @default(uuid())
+  userId      String   @unique @map("user_id")
+  baseColor   String   @default("#3b82f6") @map("base_color")
+  outfitId    String?  @map("outfit_id")
+  accessoryId String?  @map("accessory_id")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("avatars")
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id")
+  tokens    Int      @default(0)
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("wallets")
+}
+
+model Item {
+  id             String          @id
+  name           String
+  category       ItemCategory
+  priceTokens    Int             @map("price_tokens")
+  spriteKey      String          @map("sprite_key")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  inventoryItems InventoryItem[]
+
+  @@map("items")
+}
+
+model InventoryItem {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  itemId     String   @map("item_id")
+  quantity   Int      @default(1)
+  equipped   Boolean  @default(false)
+  acquiredAt DateTime @default(now()) @map("acquired_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, itemId])
+  @@map("inventory_items")
+}
+
+model MinigameScore {
+  id            String       @id @default(uuid())
+  userId        String       @map("user_id")
+  minigameId    MinigameType @map("minigame_id")
+  score         Int
+  tokensAwarded Int          @map("tokens_awarded")
+  claimId       String       @unique @map("claim_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, minigameId])
+  @@map("minigame_scores")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  event     String
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([event, createdAt])
+  @@map("audit_logs")
+}
